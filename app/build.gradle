@@ -1,7 +1,9 @@
+// Modified for RACMan2527/SpeedView: explicitly declare demo namespace for AGP 8.
 apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
 
 android {
+    namespace 'com.github.anastr.speedviewapp'
     compileSdkVersion 33
 
     defaultConfig {
