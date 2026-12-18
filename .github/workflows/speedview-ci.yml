@@ -1,0 +1,69 @@
+name: SpeedView library CI
+
+on:
+  push:
+    branches:
+      - master
+      - 'ci/**'
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: speedview-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  library:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out SpeedView
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 19
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: zulu
+          java-version: '19'
+
+      - name: Install Android SDK components
+        run: sdkmanager --install "platforms;android-31" "platforms;android-33" "build-tools;34.0.0"
+
+      - name: Build debug and release libraries and run unit tests
+        run: |
+          bash ./gradlew --version
+          bash ./gradlew :speedviewlib:assembleDebug :speedviewlib:assembleRelease :speedviewlib:testDebugUnitTest :speedviewlib:testReleaseUnitTest --no-daemon --stacktrace --console=plain
+
+      - name: Verify unit tests actually ran
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          for variant in ("Debug", "Release"):
+              results = list(Path(f"speedviewlib/build/test-results/test{variant}UnitTest").glob("TEST-*.xml"))
+              suites = [ET.parse(path).getroot() for path in results]
+              count = sum(int(root.attrib.get("tests", 0)) for root in suites)
+              failures = sum(int(root.attrib.get("failures", 0)) + int(root.attrib.get("errors", 0)) for root in suites)
+              print(f"{variant}: {count} tests, {failures} failures/errors")
+              if count < 3 or failures:
+                  raise SystemExit(f"{variant} test verification failed")
+          PY
+
+      - name: Upload test reports and AARs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: speedview-library-ci
+          path: |
+            speedviewlib/build/outputs/aar/*.aar
+            speedviewlib/build/test-results/
+            speedviewlib/build/reports/tests/
+          if-no-files-found: warn
+          retention-days: 14
