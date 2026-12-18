@@ -44,6 +44,7 @@ artifacts {
 version = '1.6.1'
 
 dependencies {
+    testImplementation 'junit:junit:4.13.2'
 }
 
 // Avoid Kotlin docs error
