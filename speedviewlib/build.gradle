@@ -17,7 +17,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_19
     }
     testOptions {
-        unitTests.includeAndroidResources = true
+        // These tests construct views directly, without XML inflation or app resources.
+        // Avoid merging test-only AndroidX manifests into the API 11 library manifest.
+        unitTests.includeAndroidResources = false
     }
     buildTypes {
         release {
