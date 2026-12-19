@@ -1,4 +1,4 @@
-name: SpeedView library CI
+name: V-Sport vendor library validation
 
 on:
   push:
@@ -41,7 +41,7 @@ jobs:
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           missing=()
-          for component in "platforms;android-31" "platforms;android-33" "build-tools;34.0.0"; do
+          for component in "platforms;android-31" "platforms;android-33" "platforms;android-34" "build-tools;34.0.0"; do
             if [[ ! -d "$SDK_ROOT/${component/;/\/}" ]]; then
               missing+=("$component")
             fi
@@ -60,32 +60,33 @@ jobs:
       - name: Build debug and release libraries and run unit tests
         run: |
           bash ./gradlew --version
-          bash ./gradlew :speedviewlib:assembleDebug :speedviewlib:assembleRelease :speedviewlib:testDebugUnitTest :speedviewlib:testReleaseUnitTest --no-daemon --stacktrace --console=plain
+          bash ./gradlew :vendor-rotate-layout:assembleDebug :vendor-rotate-layout:assembleRelease :vendor-rotate-layout:testDebugUnitTest :vendor-rotate-layout:testReleaseUnitTest :vendor-timber:assembleDebug :vendor-timber:assembleRelease :vendor-timber:testDebugUnitTest :vendor-timber:testReleaseUnitTest --no-daemon --stacktrace --console=plain
 
       - name: Verify unit tests actually ran
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET
-          for variant in ("Debug", "Release"):
-              results = list(Path(f"speedviewlib/build/test-results/test{variant}UnitTest").glob("TEST-*.xml"))
-              suites = [ET.parse(path).getroot() for path in results]
-              count = sum(int(root.attrib.get("tests", 0)) for root in suites)
-              failures = sum(int(root.attrib.get("failures", 0)) + int(root.attrib.get("errors", 0)) for root in suites)
-              skipped = sum(int(root.attrib.get("skipped", 0)) for root in suites)
-              print(f"{variant}: {count} tests, {failures} failures/errors, {skipped} skipped")
-              if count < 10 or failures or skipped:
-                  raise SystemExit(f"{variant} test verification failed")
+          for module in ("rotate-layout", "timber"):
+              for variant in ("Debug", "Release"):
+                  results = list(Path(f"lib/vendor/{module}/build/test-results/test{variant}UnitTest").glob("TEST-*.xml"))
+                  suites = [ET.parse(path).getroot() for path in results]
+                  count = sum(int(root.attrib.get("tests", 0)) for root in suites)
+                  failures = sum(int(root.attrib.get("failures", 0)) + int(root.attrib.get("errors", 0)) for root in suites)
+                  skipped = sum(int(root.attrib.get("skipped", 0)) for root in suites)
+                  print(f"{module} {variant}: {count} tests, {failures} failures/errors, {skipped} skipped")
+                  if count != 4 or failures or skipped:
+                      raise SystemExit(f"{module} {variant} verification failed")
           PY
 
       - name: Upload test reports and AARs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: speedview-library-ci
+          name: vendor-validation
           path: |
-            speedviewlib/build/outputs/aar/*.aar
-            speedviewlib/build/test-results/
-            speedviewlib/build/reports/tests/
+            lib/vendor/*/build/outputs/aar/*.aar
+            lib/vendor/*/build/test-results/
+            lib/vendor/*/build/reports/tests/
           if-no-files-found: warn
           retention-days: 14
