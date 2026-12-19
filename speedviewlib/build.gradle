@@ -16,6 +16,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_19
         targetCompatibility = JavaVersion.VERSION_19
     }
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
     buildTypes {
         release {
             minifyEnabled false
@@ -45,6 +48,8 @@ version = '1.6.1'
 
 dependencies {
     testImplementation 'junit:junit:4.13.2'
+    // Android 12 gauge geometry and drawing tests; not packaged into the AAR.
+    testImplementation 'org.robolectric:robolectric:4.12.2'
 }
 
 // Avoid Kotlin docs error
