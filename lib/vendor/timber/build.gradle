@@ -17,8 +17,8 @@ android {
 }
 dependencies {
     api "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
-    // Exact upstream compiler metadata dependency; not a runtime dependency.
-    compileOnly 'org.jetbrains:annotations:20.1.0'
+    // NonNls compiler metadata; align with Kotlin stdlib runtime constraint.
+    compileOnly 'org.jetbrains:annotations:13.0'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.12.2'
 }
