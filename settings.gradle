@@ -3,3 +3,7 @@ include ':app', ':speedviewlib'
 include ':vendor-rotate-layout', ':vendor-timber'
 project(':vendor-rotate-layout').projectDir = new File(rootDir, 'lib/vendor/rotate-layout')
 project(':vendor-timber').projectDir = new File(rootDir, 'lib/vendor/timber')
+
+include ':vendor-color-picker', ':vendor-evalex'
+project(':vendor-color-picker').projectDir = new File(rootDir, 'lib/vendor/color-picker')
+project(':vendor-evalex').projectDir = new File(rootDir, 'lib/vendor/evalex')

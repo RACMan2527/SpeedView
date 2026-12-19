@@ -60,14 +60,14 @@ jobs:
       - name: Build debug and release libraries and run unit tests
         run: |
           bash ./gradlew --version
-          bash ./gradlew :vendor-rotate-layout:assembleDebug :vendor-rotate-layout:assembleRelease :vendor-rotate-layout:testDebugUnitTest :vendor-rotate-layout:testReleaseUnitTest :vendor-timber:assembleDebug :vendor-timber:assembleRelease :vendor-timber:testDebugUnitTest :vendor-timber:testReleaseUnitTest --no-daemon --stacktrace --console=plain
+          bash ./gradlew :vendor-rotate-layout:assembleDebug :vendor-rotate-layout:assembleRelease :vendor-rotate-layout:testDebugUnitTest :vendor-rotate-layout:testReleaseUnitTest :vendor-timber:assembleDebug :vendor-timber:assembleRelease :vendor-timber:testDebugUnitTest :vendor-timber:testReleaseUnitTest :vendor-color-picker:assembleDebug :vendor-color-picker:assembleRelease :vendor-color-picker:testDebugUnitTest :vendor-color-picker:testReleaseUnitTest :vendor-evalex:jar :vendor-evalex:test :vendor-evalex:verifyRuntimeIndependence --no-daemon --stacktrace --console=plain
 
       - name: Verify unit tests actually ran
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET
-          for module in ("rotate-layout", "timber"):
+          for module in ("rotate-layout", "timber", "color-picker"):
               for variant in ("Debug", "Release"):
                   results = list(Path(f"lib/vendor/{module}/build/test-results/test{variant}UnitTest").glob("TEST-*.xml"))
                   suites = [ET.parse(path).getroot() for path in results]
@@ -77,6 +77,14 @@ jobs:
                   print(f"{module} {variant}: {count} tests, {failures} failures/errors, {skipped} skipped")
                   if count != 4 or failures or skipped:
                       raise SystemExit(f"{module} {variant} verification failed")
+          results = list(Path('lib/vendor/evalex/build/test-results/test').glob('TEST-*.xml'))
+          suites = [ET.parse(path).getroot() for path in results]
+          count = sum(int(root.attrib.get('tests', 0)) for root in suites)
+          failures = sum(int(root.attrib.get('failures', 0)) + int(root.attrib.get('errors', 0)) for root in suites)
+          skipped = sum(int(root.attrib.get('skipped', 0)) for root in suites)
+          print(f'EvalEx: {count} tests, {failures} failures/errors, {skipped} skipped')
+          if count != 4 or failures or skipped:
+              raise SystemExit('EvalEx verification failed')
           PY
 
       - name: Upload test reports and AARs
@@ -86,6 +94,7 @@ jobs:
           name: vendor-validation
           path: |
             lib/vendor/*/build/outputs/aar/*.aar
+            lib/vendor/evalex/build/libs/*.jar
             lib/vendor/*/build/test-results/
             lib/vendor/*/build/reports/tests/
           if-no-files-found: warn
