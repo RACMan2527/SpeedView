@@ -17,7 +17,7 @@ import org.robolectric.annotation.GraphicsMode
  * without requiring a physical phone. Disable random needle tremble.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [31])
+@Config(sdk = [31], manifest = Config.NONE)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class GaugeRegressionTest {
     private val context: Context get() = RuntimeEnvironment.getApplication()
