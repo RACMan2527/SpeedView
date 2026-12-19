@@ -72,8 +72,9 @@ jobs:
               suites = [ET.parse(path).getroot() for path in results]
               count = sum(int(root.attrib.get("tests", 0)) for root in suites)
               failures = sum(int(root.attrib.get("failures", 0)) + int(root.attrib.get("errors", 0)) for root in suites)
-              print(f"{variant}: {count} tests, {failures} failures/errors")
-              if count < 3 or failures:
+              skipped = sum(int(root.attrib.get("skipped", 0)) for root in suites)
+              print(f"{variant}: {count} tests, {failures} failures/errors, {skipped} skipped")
+              if count < 10 or failures or skipped:
                   raise SystemExit(f"{variant} test verification failed")
           PY
 
