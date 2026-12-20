@@ -60,14 +60,14 @@ jobs:
       - name: Build debug and release libraries and run unit tests
         run: |
           bash ./gradlew --version
-          bash ./gradlew :vendor-rotate-layout:assembleDebug :vendor-rotate-layout:assembleRelease :vendor-rotate-layout:testDebugUnitTest :vendor-rotate-layout:testReleaseUnitTest :vendor-timber:assembleDebug :vendor-timber:assembleRelease :vendor-timber:testDebugUnitTest :vendor-timber:testReleaseUnitTest :vendor-color-picker:assembleDebug :vendor-color-picker:assembleRelease :vendor-color-picker:testDebugUnitTest :vendor-color-picker:testReleaseUnitTest :vendor-evalex:jar :vendor-evalex:test :vendor-evalex:verifyRuntimeIndependence --no-daemon --stacktrace --console=plain
+          bash ./gradlew :vendor-rotate-layout:assembleDebug :vendor-rotate-layout:assembleRelease :vendor-rotate-layout:testDebugUnitTest :vendor-rotate-layout:testReleaseUnitTest :vendor-timber:assembleDebug :vendor-timber:assembleRelease :vendor-timber:testDebugUnitTest :vendor-timber:testReleaseUnitTest :vendor-color-picker:assembleDebug :vendor-color-picker:assembleRelease :vendor-color-picker:testDebugUnitTest :vendor-color-picker:testReleaseUnitTest :vendor-evalex:jar :vendor-evalex:test :vendor-evalex:verifyRuntimeIndependence :vendor-graphview:assembleDebug :vendor-graphview:assembleRelease :vendor-graphview:testDebugUnitTest :vendor-graphview:testReleaseUnitTest :vendor-acra-core:assembleDebug :vendor-acra-core:assembleRelease :vendor-acra-mail:assembleDebug :vendor-acra-mail:assembleRelease :vendor-acra-toast:assembleDebug :vendor-acra-toast:assembleRelease :vendor-acra-toast:testDebugUnitTest :vendor-acra-toast:testReleaseUnitTest --no-daemon --stacktrace --console=plain
 
       - name: Verify unit tests actually ran
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET
-          for module in ("rotate-layout", "timber", "color-picker"):
+          for module in ("rotate-layout", "timber", "color-picker", "graphview", "acra/acra-toast"):
               for variant in ("Debug", "Release"):
                   results = list(Path(f"lib/vendor/{module}/build/test-results/test{variant}UnitTest").glob("TEST-*.xml"))
                   suites = [ET.parse(path).getroot() for path in results]
@@ -95,7 +95,31 @@ jobs:
           path: |
             lib/vendor/*/build/outputs/aar/*.aar
             lib/vendor/evalex/build/libs/*.jar
+            lib/vendor/acra/*/build/outputs/aar/*.aar
+            lib/vendor/acra/*/build/test-results/
             lib/vendor/*/build/test-results/
             lib/vendor/*/build/reports/tests/
           if-no-files-found: warn
           retention-days: 14
+
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out V-Gauges source at audited master revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: RACMan2527/V-Sport-Gauges
+          ref: 11536849252b9953a0e9ed0174d9c4af32dc22e3
+          persist-credentials: false
+      - name: Search all tracked sources and resources for unused library references
+        run: |
+          git rev-parse HEAD
+          echo "All tracked textual references (including declarations):"
+          git grep -I -inE 'maskable|christophesmet|burnoutcrew|composereorderable|reorderable' || test "$?" -eq 1
+          echo "App source and resources only:"
+          if git grep -I -inE 'maskable|christophesmet|burnoutcrew|composereorderable|reorderable' -- app/src; then
+            echo "Potential source usage requires review"
+          else
+            test "$?" -eq 1
+            echo "No matching references in app/src"
+          fi
